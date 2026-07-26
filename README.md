@@ -35,8 +35,6 @@ CUSTER AI/
     └── post_mortem_db.json
 
 ```
-นี่คือการเรียบเรียงและขยายความ Data Flow ของคุณให้ออกมาเป็นรูปแบบเอกสารทางเทคนิคที่ดูเป็นมืออาชีพ ชัดเจน และอ่านง่ายครับ:
-
 ---
 
 ### Custer AI: System Data Flow Architecture
