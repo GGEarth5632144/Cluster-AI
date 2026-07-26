@@ -1,3 +1,4 @@
+# เซิร์ฟเวอร์หลักฝั่ง Python ทำหน้าที่รับคำขอจาก Go, สลับโหมดระหว่าง Mock และเรียกใช้งานโมเดลจริงผ่าน Ollama (Qwen / DeepSeek-R1) และสกัดโครงสร้าง JSON
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import uvicorn

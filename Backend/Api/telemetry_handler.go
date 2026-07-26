@@ -1,3 +1,4 @@
+// จัดการ API Endpoint สำหรับส่งออกข้อมูลสถิติ (Latency, Tokens, Circuit Breaker) ให้ Frontend นำไปแสดงผล
 package api
 
 import (

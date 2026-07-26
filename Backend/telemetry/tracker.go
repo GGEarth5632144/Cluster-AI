@@ -1,3 +1,4 @@
+// ระบบเก็บสถิติประสิทธิภาพการทำงาน (Latency, Token Economics, Circuit Status) แบบเรียลไทม์
 package telemetry
 
 import (

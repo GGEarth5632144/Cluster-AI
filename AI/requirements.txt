@@ -1,3 +1,4 @@
+# รายชื่อไลบรารีและแพ็กเกจ Python ที่จำเป็นต้องใช้ในการรันระบบ AI Engine
 fastapi
 uvicorn
 pydantic

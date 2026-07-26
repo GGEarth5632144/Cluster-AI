@@ -1,3 +1,4 @@
+# ไฟล์ตั้งค่าโครงสร้างสถาปัตยกรรมระบบจำลอง ใช้ให้ Pre-Flight อ่านทำ Context Map
 version: '3.8'
 services:
   web-service:

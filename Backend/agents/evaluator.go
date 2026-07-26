@@ -1,3 +1,4 @@
+// สมองส่วนที่ 3 (Evaluator) ทำหน้าที่ตรวจสอบความปลอดภัยและทำ Red-Team Review โค้ดที่เสนอมาก่อนอนุมัติ
 package agents
 
 import (

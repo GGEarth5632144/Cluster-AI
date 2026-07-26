@@ -1,3 +1,4 @@
+// จุดเริ่มต้น (Entry Point) ของระบบฝั่ง Go ทำหน้าที่เรียกใช้งาน Orchestrator เพื่อรันลูปการทำงานทั้งหมด
 package main
 
 import (

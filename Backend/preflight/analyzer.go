@@ -1,3 +1,4 @@
+// ววิเคราะห์เชิงสถิติ (Static Analyzer) ทำหน้าที่สแกนไฟล์ตั้งค่าเพื่อสร้าง Context Map อัตโนมัติ
 package preflight
 
 import (
