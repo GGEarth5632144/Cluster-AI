@@ -35,7 +35,44 @@ CUSTER AI/
     └── post_mortem_db.json
 
 ```
+นี่คือการเรียบเรียงและขยายความ Data Flow ของคุณให้ออกมาเป็นรูปแบบเอกสารทางเทคนิคที่ดูเป็นมืออาชีพ ชัดเจน และอ่านง่ายครับ:
 
+---
+
+### Custer AI: System Data Flow Architecture
+
+```text
+[ Go Backend ] 
+   │  (1. Pack Prompt, Context Map, & Payload)
+   ▼ -- (HTTP POST) -->
+[ Python AI Engine ]
+   │  (2. Parse Request & Feed to LLM / Model)
+   ▼
+[ LLM / Model ]
+   │  (3. Generate Reasoning & Feedback)
+   ▼ -- (AI Response) -->
+[ Python AI Engine ]
+   │  (4. Format as JSON & Return HTTP Response)
+   ▼ -- (HTTP Response) -->
+[ Go Backend ] 
+      └── (5. Evaluate, Trigger Circuit Breaker, Update RAG Memory & Loop)
+
+```
+
+---
+
+### รายละเอียดขั้นตอนการไหลของข้อมูล (Data Flow Steps)
+
+1. **Go Backend (Payload Preparation):**
+รวบรวมและประกอบร่างข้อมูลทั้งหมด ซึ่งประกอบด้วย **Prompt** (ที่ผสาน Persona และกฎทางวิศวกรรม), **Context Map** (ที่สแกนสดๆ จากไฟล์ตั้งค่าระบบ), และ **Error Log** แล้วส่งผ่าน HTTP POST ไปยังฝั่ง Python
+2. **Python AI Engine (Ingestion):**
+รับก้อนข้อมูลผ่าน HTTP Request ทำการตรวจสอบความถูกต้อง และเตรียมข้อมูลเพื่อส่งต่อไปยังสมองกล AI (ไม่ว่าจะเป็นโหมดจำลองหรือ Ollama โมเดลจริง)
+3. **AI Processing (Reasoning):**
+โมเดล AI ทำการคิดวิเคราะห์ปัญหาตามบทบาทและบริบทของระบบที่ได้รับมา แล้วสร้างผลลัพธ์หรือข้อเสนอแนะกลับมา
+4. **Python AI Engine (Serialization):**
+รับผลลัพธ์จากโมเดล AI มาแปลงให้อยู่ในรูปแบบโครงสร้าง JSON ที่กำหนด แล้วส่งกลับไปให้ฝั่ง Go ผ่าน HTTP Response
+5. **Go Backend (Orchestration & Loop):**
+รับข้อมูลกลับมาเพื่อประเมินผลผ่านสมองส่วนต่างๆ ทำการรัน Dry-Run, ตรวจสอบเงื่อนไขความปลอดภัย, บันทึกความจำระยะยาว (RAG Memory), และตัดสินใจว่าจะจบการทำงานหรือวนลูปแก้ปัญหาใหม่ด้วยระบบ Circuit Breaker
 ---
 
 ## Current Compilation Issues & Immediate Action (Task 1)
