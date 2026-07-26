@@ -1,0 +1,5 @@
+{
+  "request_id": "REQ-9901",
+  "error_log": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x7bf4a3]\ngoroutine 1 [running]:\nmain.processUserData(0x0)\n\t/app/services/user_service.go:42 +0x2a",
+  "trimmed_context_map": "{\"service\": \"user-service\", \"file\": \"user_service.go\", \"line\": 42, \"code_snippet\": \"func processUserData(user *User) {\\n\\tfmt.Println(user.Name)\\n}\"}"
+}

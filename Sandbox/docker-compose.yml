@@ -1,0 +1,15 @@
+version: '3.8'
+services:
+  web-service:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    environment:
+      - ENV=production
+  
+  database-service:
+    image: postgres:15
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=custer_db

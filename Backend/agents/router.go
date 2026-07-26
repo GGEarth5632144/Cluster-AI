@@ -1,0 +1,83 @@
+package agents
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+	"custer-ai-backend/models"
+	"custer-ai-backend/telemetry"
+)
+
+// โครงสร้างสำหรับส่งไปให้ Python AI Engine
+type AIRequest struct {
+	AgentType  string `json:"agent_type"`
+	PromptText string `json:"prompt_text"`
+}
+
+// โครงสร้างสำหรับรับคำตอบจาก Python AI Engine
+type AIResponse struct {
+	Response string `json:"response"`
+}
+
+func RunRouter(alert models.IncomingAlert) (models.RouterResponse, error) {
+	startTime := time.Now()
+	fmt.Println("\n[Router] สมองส่วนที่ 1 เริ่มทำงาน: กำลังเตรียม Prompt สำหรับคัดแยก Error...")
+
+	prompt := fmt.Sprintf(`Persona: คุณคือระบบ Triage Router อัตโนมัติ หน้าที่เดียวคือคัดแยก Log และ Error อย่างรวดเร็วและแม่นยำ
+
+<examples>
+Input: Error: "panic: runtime error: invalid memory address or nil pointer dereference"
+Output: { "target_agent": "backend_expert" }
+
+Input: Error: "MongoTimeoutError: Server selection timed out after 30000 ms"
+Output: { "target_agent": "database_expert" }
+</examples>
+
+<error_log>
+%s
+</error_log>
+
+<context_map>
+%s
+</context_map>
+
+วิเคราะห์ Error ด้านบนและส่งมอบงานให้ Agent ที่เหมาะสม
+ตอบกลับเป็น JSON เท่านั้น ห้ามมีข้อความอารัมภบท:`, alert.ErrorLog, alert.TrimmedContextMap)
+
+	fmt.Println("[Router] 🚀 (กำลังส่ง HTTP Request ไปที่ Python AI Engine...)")
+
+	// 1. ห่อข้อมูลเตรียมส่งไป Python
+	reqData := AIRequest{
+		AgentType:  "router",
+		PromptText: prompt,
+	}
+	jsonData, _ := json.Marshal(reqData)
+
+	// 2. ยิง API ไปที่ FastAPI (พอร์ต 8000)
+	resp, err := http.Post("http://127.0.0.1:8000/generate", "application/json", bytes.NewBuffer(jsonData))
+	if err != nil {
+		return models.RouterResponse{}, fmt.Errorf("failed to connect to AI Engine: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// 3. อ่านผลลัพธ์ที่ Python ตอบกลับมา
+	body, _ := io.ReadAll(resp.Body)
+	var aiResp AIResponse
+	json.Unmarshal(body, &aiResp)
+
+	// 4. แปลงคำตอบ JSON (String) กลับเป็น Struct ของ Go
+	var response models.RouterResponse
+	err = json.Unmarshal([]byte(aiResp.Response), &response)
+	if err != nil {
+		return models.RouterResponse{}, fmt.Errorf("failed to parse AI response: %w", err)
+	}
+
+	elapsed := time.Since(startTime)
+	telemetry.RecordLatency("expert", elapsed)
+	telemetry.AddTokens(prompt, responseText)
+
+	return response, nil
+}

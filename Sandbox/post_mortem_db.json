@@ -1,0 +1,26 @@
+[
+  {
+    "case_id": "CASE-001",
+    "error_snippet": "invalid memory address or nil pointer dereference",
+    "resolved_fix": "เพิ่มการเช็ค if user == nil ก่อนใช้งาน",
+    "lesson_learned": "ต้องตรวจสอบตัวแปร pointer ทุกครั้งก่อนเรียก property เสมอ"
+  },
+  {
+    "case_id": "CASE-002",
+    "error_snippet": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x7bf4a3]\ngoroutine 1 [running]:\nmain.processUserData(0x0)\n\t/app/services/user_service.go:42 +0x2a",
+    "resolved_fix": "func processUserData(user *User) {\n\tif user == nil { return }\n\tfmt.Println(user.Name)\n}",
+    "lesson_learned": "ปลอดภัยจากช่องโหว่ ผ่านการประเมินเรียบร้อย"
+  },
+  {
+    "case_id": "CASE-003",
+    "error_snippet": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x7bf4a3]\ngoroutine 1 [running]:\nmain.processUserData(0x0)\n\t/app/services/user_service.go:42 +0x2a",
+    "resolved_fix": "func processUserData(user *User) {\n\tif user == nil { return }\n\tfmt.Println(user.Name)\n}",
+    "lesson_learned": "ปลอดภัยจากช่องโหว่ ผ่านการประเมินเรียบร้อย"
+  },
+  {
+    "case_id": "CASE-004",
+    "error_snippet": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x7bf4a3]\ngoroutine 1 [running]:\nmain.processUserData(0x0)\n\t/app/services/user_service.go:42 +0x2a",
+    "resolved_fix": "func processUserData(user *User) {\n\tif user == nil { return }\n\tfmt.Println(user.Name)\n}",
+    "lesson_learned": "ปลอดภัยจากช่องโหว่ ผ่านการประเมินเรียบร้อย"
+  }
+]
