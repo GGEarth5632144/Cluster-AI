@@ -8,7 +8,7 @@ type IncomingAlert struct {
 	RequestID string `json:"request_id"`
 	ErrorLog  string `json:"error_log"`
 	// ContextMap เป็น JSON string ที่โดน Trim มาแล้วเพื่อประหยัด Token
-	TrimmedContextMap string `json:"trimmed_context_map"` 
+	TrimmedContextMap string `json:"trimmed_context_map"`
 }
 
 // ---------------------------------------------------------
@@ -31,22 +31,60 @@ type ExpertPayload struct {
 
 // สิ่งที่คาดหวังให้ Expert ตอบกลับมา (มีการบังคับใช้ XML tags ใน Prompt)
 type ExpertResponse struct {
-	Scratchpad    string `json:"scratchpad"`     // การคิดวิเคราะห์ (Chain-of-Thought)
-	ProposedFix   string `json:"proposed_fix"`   // โค้ดหรือคำสั่งที่เสนอ
-	Justification string `json:"justification"`  // เหตุผลทางเทคนิค
+	Scratchpad    string `json:"scratchpad"`    // การคิดวิเคราะห์ (Chain-of-Thought)
+	ProposedFix   string `json:"proposed_fix"`  // โค้ดหรือคำสั่งที่เสนอ
+	Justification string `json:"justification"` // เหตุผลทางเทคนิค
 }
 
 // ---------------------------------------------------------
 // สมองส่วนที่ 3: The Evaluator & Red-Team
 // ---------------------------------------------------------
 type EvaluatorPayload struct {
-	OriginalError  string `json:"original_error"`
-	ProposedFix    string `json:"proposed_fix"`
-	DryRunResult   string `json:"dry_run_result"` // ผลลัพธ์จากการจำลองรันใน Sandbox
+	OriginalError string `json:"original_error"`
+	ProposedFix   string `json:"proposed_fix"`
+	DryRunResult  string `json:"dry_run_result"` // ผลลัพธ์จากการจำลองรันใน Sandbox
 }
 
 // สิ่งที่คาดหวังให้ Evaluator ตอบกลับมา
 type EvaluatorResponse struct {
 	Status          string `json:"status"`           // "approved" หรือ "rejected"
 	FeedbackInsight string `json:"feedback_insight"` // ข้อเสนอแนะเชิงปฏิบัติการ หากถูก reject
+}
+
+// ---------------------------------------------------------
+// HTTP Review Job — สัญญาระหว่าง Caesar-Cluster กับ Cluster-AI (POST/GET /api/review)
+// ---------------------------------------------------------
+// สถานะของ ReviewJob ตลอดวงจรชีวิต — Caesar-Cluster poll ดูค่านี้จนกว่าจะถึงสถานะ terminal
+// (needs_confirmation / escalated / failed)
+const (
+	StatusQueued            = "queued"             // รับเข้าคิวแล้ว ยังไม่เริ่มทำงานจริง
+	StatusReviewing         = "reviewing"          // sandbox/AI loop กำลังทำงานอยู่
+	StatusNeedsConfirmation = "needs_confirmation" // sandbox ผ่านตั้งแต่แรก หรือ AI แก้จนผ่านแล้ว — รอ human confirm ฝั่ง Caesar-Cluster
+	StatusEscalated         = "escalated"          // วนแก้ครบโควตารอบแล้วยังไม่ผ่าน (Circuit Breaker) ต้องให้คนมาดูเอง
+	StatusFailed            = "failed"             // ระบบข้างในพังเอง (ต่อ AI Engine ไม่ได้ ฯลฯ) ไม่ใช่ error ของโค้ดที่ user ส่งมา
+)
+
+// ReviewSubmission = body ของ POST /api/review — คำขอจาก Caesar-Cluster ให้ตรวจ/แก้ก่อน deploy จริง
+// ส่งมาทุกครั้งที่ user เรียก POST /api/services ฝั่ง Caesar-Cluster (ทุก service ใหม่ต้องผ่านด่านนี้เสมอ)
+type ReviewSubmission struct {
+	RequestID   string `json:"request_id"` // ID ของฝั่ง Caesar-Cluster (AIReviewRequest.ID) ใช้ correlate กลับ — ไม่ใช่ ID ที่ Cluster-AI สร้างเอง
+	ServiceName string `json:"service_name"`
+	Image       string `json:"image"`
+	CPUMilli    int    `json:"cpu_milli"`
+	RAMMB       int    `json:"ram_mb"`
+	ComposeYAML string `json:"compose_yaml"` // ไม่บังคับ — ถ้ามีจะเอาไปสแกนสร้าง Context Map จริง (preflight.GenerateContextMapFromYAML)
+	// ถ้าไม่มีจะประกอบ context map ขั้นต่ำจาก ServiceName/Image/CPUMilli/RAMMB แทน (ดู orchestrator/review.go: buildContextMap)
+}
+
+// ReviewResult = สิ่งที่ GET /api/review/{request_id} ตอบกลับ — สถานะปัจจุบันของ job นี้ ณ เวลาที่ถาม
+type ReviewResult struct {
+	RequestID       string `json:"request_id"`
+	Status          string `json:"status"`
+	AttemptCount    int    `json:"attempt_count"`
+	TargetAgent     string `json:"target_agent,omitempty"`
+	ProposedFix     string `json:"proposed_fix,omitempty"`
+	Justification   string `json:"justification,omitempty"`
+	FeedbackInsight string `json:"feedback_insight,omitempty"`
+	ErrorMessage    string `json:"error_message,omitempty"` // ใช้เฉพาะตอน status=failed
+	UpdatedAt       string `json:"updated_at"`              // RFC3339
 }

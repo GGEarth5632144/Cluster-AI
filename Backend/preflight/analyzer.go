@@ -20,7 +20,8 @@ type Service struct {
 	Environment []string `yaml:"environment"`
 }
 
-// GenerateContextMap อ่านไฟล์ YAML และแปลงเป็น JSON Context Map สำหรับ AI
+// GenerateContextMap อ่านไฟล์ YAML จาก path แล้วส่งต่อให้ GenerateContextMapFromYAML — ใช้กับ cmd/demo
+// ที่มีไฟล์ docker-compose.yml อยู่บนดิสก์จริง
 func GenerateContextMap(yamlPath string) (string, error) {
 	fmt.Println("[Pre-Flight] กำลังสแกนและวิเคราะห์โครงสร้างไฟล์ตั้งค่าระบบ...")
 
@@ -28,9 +29,14 @@ func GenerateContextMap(yamlPath string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to read compose file: %w", err)
 	}
+	return GenerateContextMapFromYAML(string(fileData))
+}
 
+// GenerateContextMapFromYAML แปลงเนื้อหา YAML ที่ได้มาตรงๆ (ไม่ต้องมีไฟล์บนดิสก์) เป็น JSON Context Map
+// ใช้กับ flow ของ HTTP review job (cmd/server) ที่ Caesar-Cluster ส่ง compose_yaml มาเป็น string ในตัว request เลย
+func GenerateContextMapFromYAML(yamlContent string) (string, error) {
 	var compose DockerCompose
-	if err := yaml.Unmarshal(fileData, &compose); err != nil {
+	if err := yaml.Unmarshal([]byte(yamlContent), &compose); err != nil {
 		return "", fmt.Errorf("failed to parse yaml: %w", err)
 	}
 

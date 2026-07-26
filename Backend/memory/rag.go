@@ -35,7 +35,7 @@ func RetrievePastExperience(currentError string) string {
 	for _, c := range cases {
 		// ในระบบจริงตรงนี้จะใช้ Embedding Vector Search (เช่น Cosine Similarity)
 		if strings.Contains(strings.ToLower(currentError), "nil") || strings.Contains(strings.ToLower(currentError), "pointer") {
-			exp := fmt.Sprintf("- Case ID %s:\n  Problem: %s\n  Solution: %s\n  Lesson: %s", 
+			exp := fmt.Sprintf("- Case ID %s:\n  Problem: %s\n  Solution: %s\n  Lesson: %s",
 				c.CaseID, c.ErrorSnippet, c.ResolvedFix, c.LessonLearned)
 			experiences = append(experiences, exp)
 		}
