@@ -1,0 +1,68 @@
+// ประกอบ http.Server ของ Cluster-AI ทั้งตัว — จุดที่ Caesar-Cluster คุยด้วยจริงตอน production (ต่างจาก cmd/demo)
+package server
+
+import (
+	"log"
+	"net/http"
+	"time"
+
+	api "custer-ai-backend/Api"
+	"custer-ai-backend/sandbox_connector"
+	"custer-ai-backend/store"
+)
+
+// New ประกอบ route ทั้งหมดด้วย Go 1.22+ ServeMux (รองรับ pattern แบบ "METHOD /path/{param}" ในตัว)
+// ไม่พึ่ง router library ภายนอก — คงสไตล์ dependency น้อยของโปรเจกต์นี้ไว้เหมือนเดิม (มีแค่ gopkg.in/yaml.v3)
+//
+// route ทั้งหมด:
+//
+//	POST /api/review              — Caesar-Cluster ส่งคำขอตรวจ/แก้ service ใหม่เข้ามา (async, ตอบ 202 ทันที)
+//	GET  /api/review/{request_id} — Caesar-Cluster poll สถานะของคำขอ
+//	GET  /api/telemetry           — สถิติ latency/token/circuit breaker (ของเดิม ตอนนี้เพิ่งมีที่ทางจริง)
+//	GET  /health                  — liveness probe
+func New(reviewStore *store.Store, runner sandbox_connector.SandboxRunner) *http.Server {
+	reviewAPI := api.NewReviewAPI(reviewStore, runner)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/review", reviewAPI.HandleSubmit)
+	mux.HandleFunc("GET /api/review/{request_id}", reviewAPI.HandleGet)
+	mux.HandleFunc("GET /api/telemetry", api.HandleGetTelemetry)
+	mux.HandleFunc("GET /health", handleHealth)
+
+	handler := withLogging(withCORS(mux))
+
+	return &http.Server{
+		Addr:         ":8090",
+		Handler:      handler,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 30 * time.Second,
+	}
+}
+
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"status":"ok"}`))
+}
+
+// withCORS อนุญาตให้ Caesar-Cluster backend เรียกข้ามพอร์ตได้
+// (dev เปิดกว้างไว้ก่อน — ตอน prod ควรจำกัด origin เหมือนที่ Caesar-Cluster ทำกับ FRONTEND_ORIGIN)
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func withLogging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s (%s)", r.Method, r.URL.Path, time.Since(start))
+	})
+}

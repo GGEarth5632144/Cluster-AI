@@ -3,13 +3,13 @@ package agents
 
 import (
 	"bytes"
+	"custer-ai-backend/memory"
+	"custer-ai-backend/models"
+	"custer-ai-backend/telemetry"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"custer-ai-backend/memory"
-	"custer-ai-backend/models"
-	"custer-ai-backend/telemetry"
 	"time"
 )
 
@@ -91,7 +91,7 @@ Constitutional Engineering Ethics & Strict Guardrails:
 
 	elapsed := time.Since(startTime)
 	telemetry.RecordLatency("expert", elapsed)
-	telemetry.AddTokens(prompt, responseText)
+	telemetry.AddTokens(prompt, aiResp.Response)
 
 	return response, nil
 }

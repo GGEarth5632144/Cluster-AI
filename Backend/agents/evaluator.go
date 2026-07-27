@@ -3,21 +3,21 @@ package agents
 
 import (
 	"bytes"
+	"custer-ai-backend/models"
+	"custer-ai-backend/telemetry"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
-	"custer-ai-backend/models"
-	"custer-ai-backend/telemetry"
 )
 
 // RunEvaluator ทำหน้าที่เป็นสมองส่วนที่ 3 (ผู้คุมกฎและ Red-Team)
-func RunEvaluator(expertFix string, errorLog string) (models.EvaluatorResponse, error) {
+// contextMap รับมาจาก alert.TrimmedContextMap ของ orchestrator เพราะฟังก์ชันนี้ไม่มี alert ทั้งก้อนให้ใช้เอง
+// dryRunResult รับมาจาก sandbox_connector.SimulateDryRun ของจริง (เดิม hardcode สตริงไว้ในนี้เอง ไม่เคยใช้ผลจริงจาก sandbox เลย)
+func RunEvaluator(expertFix string, errorLog string, contextMap string, dryRunResult string) (models.EvaluatorResponse, error) {
 	startTime := time.Now()
 	fmt.Println("\n[Evaluator] สมองส่วนที่ 3 เริ่มทำงาน: ตรวจสอบความปลอดภัยและ Red-Team Review...")
-
-	dryRunResult := "stdout: compiled successfully, 0 errors, 0 warnings"
 
 	prompt := fmt.Sprintf(`Persona: คุณคือ Senior Staff / DevSecOps Engineer และ Adversarial Red-Team Specialist
 
@@ -42,8 +42,8 @@ func RunEvaluator(expertFix string, errorLog string) (models.EvaluatorResponse, 
 {
   "status": "approved", 
   "feedback_insight": "ผ่านการตรวจสอบความปลอดภัย ไม่มีช่องโหว่"
-}`, errorLog, expertFix, dryRunResult, alert.TrimmedContextMap)
-	
+}`, errorLog, expertFix, dryRunResult, contextMap)
+
 	fmt.Println("[Evaluator] (กำลังส่ง HTTP Request ไปที่ Python AI Engine...)")
 
 	// 1. เตรียมข้อมูลยิง API
@@ -73,8 +73,8 @@ func RunEvaluator(expertFix string, errorLog string) (models.EvaluatorResponse, 
 	}
 
 	elapsed := time.Since(startTime)
-	telemetry.RecordLatency("expert", elapsed)
-	telemetry.AddTokens(prompt, responseText)
+	telemetry.RecordLatency("evaluator", elapsed)
+	telemetry.AddTokens(prompt, aiResp.Response)
 
 	return response, nil
 }

@@ -1,7 +1,9 @@
 // นี่คือหัวใจสำคัญของลูป ทำหน้าที่เรียกใช้ sandbox_connector เพื่อดึงข้อมูล จากนั้นส่งให้ router -> expert -> evaluator ทำงาน
+// (flow นี้ใช้กับ cmd/demo เท่านั้น — flow จริงที่ Caesar-Cluster เรียกผ่าน HTTP อยู่ที่ orchestrator/review.go)
 package orchestrator
 
 import (
+	"context"
 	"fmt"
 
 	"custer-ai-backend/agents"
@@ -14,6 +16,8 @@ import (
 // RunWorkflow จัดการสายพานการทำงานทั้งหมด พร้อมระบบ Circuit Breaker
 func RunWorkflow(mockFilePath string) error {
 	fmt.Println("--- Starting Orchestrator Workflow ---")
+	ctx := context.Background()
+	runner := sandbox_connector.NewMockSandboxRunner()
 
 	// 1. 🔍 ทำ Pre-Flight สแกนไฟล์ตั้งค่าระบบจริงเพื่อสร้าง Context Map อัตโนมัติ
 	composeFilePath := "../Sandbox/docker-compose.yml"
@@ -58,11 +62,14 @@ func RunWorkflow(mockFilePath string) error {
 		fmt.Printf("[Orchestrator] Expert proposed fix:\n%s\n", expertResult.ProposedFix)
 
 		// จำลองการทำ Dry-Run ผ่าน Sandbox Connector
-		dryRunResult := sandbox_connector.SimulateDryRun(expertResult.ProposedFix)
+		dryRunResult, err := runner.SimulateDryRun(ctx, expertResult.ProposedFix)
+		if err != nil {
+			return fmt.Errorf("dry-run failed: %w", err)
+		}
 		fmt.Printf("[Orchestrator] Dry-Run Result: %s\n", dryRunResult)
 
 		// สมองส่วนที่ 3: Evaluator & Red-Team ตรวจสอบความปลอดภัย
-		evaluatorResult, err := agents.RunEvaluator(expertResult.ProposedFix, currentErrorLog)
+		evaluatorResult, err := agents.RunEvaluator(expertResult.ProposedFix, currentErrorLog, alert.TrimmedContextMap, dryRunResult)
 		if err != nil {
 			return fmt.Errorf("evaluator failed: %w", err)
 		}
@@ -92,9 +99,10 @@ func RunWorkflow(mockFilePath string) error {
 		currentErrorLog = fmt.Sprintf("Previous fix rejected. Feedback: %s", evaluatorResult.FeedbackInsight)
 	}
 
-	if retryCount > 3 {
-			telemetry.UpdateCircuitState(maxRetries, "halted")
-		}
+	// ถึงตรงนี้ได้แค่ทางเดียวคือ retryCount == maxRetries (วนจนครบโควตาแล้วยังไม่ approved)
+	// เดิมเช็ค retryCount > 3 ซึ่งเป็นไปไม่ได้เลยเพราะ loop ออกตอน retryCount == maxRetries พอดี
+	// ทำให้สถานะ "halted" ไม่เคยถูกบันทึกจริง — แก้ให้บันทึกทุกครั้งที่มาถึงจุดนี้
+	telemetry.UpdateCircuitState(maxRetries, "halted")
 	// 6. ตัดการทำงานด้วย Circuit Breaker เมื่อเกินจำนวนรอบที่กำหนด
 	return fmt.Errorf("[Circuit Breaker] Max retry limit (%d) reached. Workflow halted. Escalating to Human.", maxRetries)
 }

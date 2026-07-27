@@ -3,13 +3,13 @@ package agents
 
 import (
 	"bytes"
+	"custer-ai-backend/models"
+	"custer-ai-backend/telemetry"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
-	"custer-ai-backend/models"
-	"custer-ai-backend/telemetry"
 )
 
 // โครงสร้างสำหรับส่งไปให้ Python AI Engine
@@ -77,8 +77,8 @@ Output: { "target_agent": "database_expert" }
 	}
 
 	elapsed := time.Since(startTime)
-	telemetry.RecordLatency("expert", elapsed)
-	telemetry.AddTokens(prompt, responseText)
+	telemetry.RecordLatency("router", elapsed)
+	telemetry.AddTokens(prompt, aiResp.Response)
 
 	return response, nil
 }
