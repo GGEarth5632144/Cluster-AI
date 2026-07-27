@@ -88,3 +88,33 @@ type ReviewResult struct {
 	ErrorMessage    string `json:"error_message,omitempty"` // ใช้เฉพาะตอน status=failed
 	UpdatedAt       string `json:"updated_at"`              // RFC3339
 }
+
+// ---------------------------------------------------------
+// HTTP Deploy Job — ช่องทาง Caesar-Cluster frontend ส่ง docker_url + env_vars มา (POST/GET /api/deploy)
+// portal mode: รับข้อมูลเก็บไว้รอ sandbox ของเพื่อน ยังไม่รัน deployment จริง
+// ---------------------------------------------------------
+const (
+	StatusDeployReceived   = "received"   // รับข้อมูลแล้ว รอ sandbox มารับต่อ
+	StatusDeployProcessing = "processing" // sandbox กำลังทำงาน (สำหรับเพื่อน hook เข้ามา)
+	StatusDeployDone       = "done"       // deploy สำเร็จ
+	StatusDeployFailed     = "failed"     // deploy ล้มเหลว
+)
+
+// DeployRequest = body ของ POST /api/deploy — Caesar-Cluster frontend ส่ง docker URL + env มา
+type DeployRequest struct {
+	ServiceName string            `json:"service_name"`
+	DockerURL   string            `json:"docker_url"`
+	EnvVars     map[string]string `json:"env_vars"`
+}
+
+// DeployResult = response ของ POST /api/deploy และ GET /api/deploy/{job_id}
+type DeployResult struct {
+	JobID       string            `json:"job_id"`
+	ServiceName string            `json:"service_name"`
+	DockerURL   string            `json:"docker_url"`
+	EnvVars     map[string]string `json:"env_vars"`
+	Status      string            `json:"status"`
+	Message     string            `json:"message"`
+	CreatedAt   string            `json:"created_at"`
+	UpdatedAt   string            `json:"updated_at"`
+}

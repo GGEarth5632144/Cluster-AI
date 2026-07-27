@@ -18,14 +18,20 @@ import (
 //
 //	POST /api/review              — Caesar-Cluster ส่งคำขอตรวจ/แก้ service ใหม่เข้ามา (async, ตอบ 202 ทันที)
 //	GET  /api/review/{request_id} — Caesar-Cluster poll สถานะของคำขอ
+//	POST /api/deploy              — Caesar-Cluster frontend ส่ง docker_url + env_vars (portal รอ sandbox)
+//	GET  /api/deploy/{job_id}     — poll สถานะ deploy job
 //	GET  /api/telemetry           — สถิติ latency/token/circuit breaker (ของเดิม ตอนนี้เพิ่งมีที่ทางจริง)
 //	GET  /health                  — liveness probe
 func New(reviewStore *store.Store, runner sandbox_connector.SandboxRunner) *http.Server {
 	reviewAPI := api.NewReviewAPI(reviewStore, runner)
+	deployStore := store.NewDeployStore()
+	deployAPI := api.NewDeployAPI(deployStore)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/review", reviewAPI.HandleSubmit)
 	mux.HandleFunc("GET /api/review/{request_id}", reviewAPI.HandleGet)
+	mux.HandleFunc("POST /api/deploy", deployAPI.HandleSubmit)
+	mux.HandleFunc("GET /api/deploy/{job_id}", deployAPI.HandleGet)
 	mux.HandleFunc("GET /api/telemetry", api.HandleGetTelemetry)
 	mux.HandleFunc("GET /health", handleHealth)
 
