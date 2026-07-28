@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -18,6 +19,17 @@ import (
 func RunEvaluator(expertFix string, errorLog string, contextMap string, dryRunResult string) (models.EvaluatorResponse, error) {
 	startTime := time.Now()
 	fmt.Println("\n[Evaluator] สมองส่วนที่ 3 เริ่มทำงาน: ตรวจสอบความปลอดภัยและ Red-Team Review...")
+
+	// MOCK_AI=true — ใช้ response สำเร็จรูปแทน ไม่โทร Python AI Engine (สำหรับ dev/demo ที่ยังไม่มี AI)
+	if os.Getenv("MOCK_AI") == "true" {
+		time.Sleep(350 * time.Millisecond)
+		telemetry.RecordLatency("evaluator", time.Since(startTime))
+		fmt.Println("[Evaluator][MOCK] ตรวจสอบความปลอดภัยผ่าน → approved")
+		return models.EvaluatorResponse{
+			Status:          "approved",
+			FeedbackInsight: "ผ่านการตรวจสอบ Red-Team: nil-check ปลอดภัย ไม่มีช่องโหว่ ไม่ละเมิด Constitutional AI (ไม่มี chmod 777, ไม่มี hardcoded secrets)",
+		}, nil
+	}
 
 	prompt := fmt.Sprintf(`Persona: คุณคือ Senior Staff / DevSecOps Engineer และ Adversarial Red-Team Specialist
 

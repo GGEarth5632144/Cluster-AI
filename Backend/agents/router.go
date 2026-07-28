@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -26,6 +27,14 @@ type AIResponse struct {
 func RunRouter(alert models.IncomingAlert) (models.RouterResponse, error) {
 	startTime := time.Now()
 	fmt.Println("\n[Router] สมองส่วนที่ 1 เริ่มทำงาน: กำลังเตรียม Prompt สำหรับคัดแยก Error...")
+
+	// MOCK_AI=true — ใช้ response สำเร็จรูปแทน ไม่โทร Python AI Engine (สำหรับ dev/demo ที่ยังไม่มี AI)
+	if os.Getenv("MOCK_AI") == "true" {
+		time.Sleep(250 * time.Millisecond)
+		telemetry.RecordLatency("router", time.Since(startTime))
+		fmt.Println("[Router][MOCK] คัดแยก Error เรียบร้อย → backend_expert")
+		return models.RouterResponse{TargetAgent: "backend_expert"}, nil
+	}
 
 	prompt := fmt.Sprintf(`Persona: คุณคือระบบ Triage Router อัตโนมัติ หน้าที่เดียวคือคัดแยก Log และ Error อย่างรวดเร็วและแม่นยำ
 

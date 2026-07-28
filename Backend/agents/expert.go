@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -17,6 +18,25 @@ import (
 func RunExpert(targetAgent string, alert models.IncomingAlert) (models.ExpertResponse, error) {
 	startTime := time.Now()
 	fmt.Printf("\n[Expert] สมองส่วนที่ 2 (%s) เริ่มทำงาน: สวมบทบาทและวิเคราะห์ปัญหา...\n", targetAgent)
+
+	// MOCK_AI=true — ใช้ response สำเร็จรูปแทน ไม่โทร Python AI Engine (สำหรับ dev/demo ที่ยังไม่มี AI)
+	if os.Getenv("MOCK_AI") == "true" {
+		time.Sleep(600 * time.Millisecond)
+		proposedFix := "เพิ่ม nil-check และ graceful error handling ก่อนใช้ database connection:\n\n" +
+			"if conn == nil {\n" +
+			"    log.Error(\"database connection is nil — restarting\")\n" +
+			"    return fmt.Errorf(\"db connection nil: ensure DB_URL env var is set\")\n" +
+			"}"
+		elapsed := time.Since(startTime)
+		telemetry.RecordLatency("expert", elapsed)
+		telemetry.AddTokens("mock-prompt", proposedFix)
+		fmt.Printf("[Expert][MOCK] (%s) เสนอ fix สำเร็จ\n", targetAgent)
+		return models.ExpertResponse{
+			Scratchpad:    "วิเคราะห์: CrashLoopBackOff มาจาก nil pointer dereference ใน database connection init — image มี env var DB_URL หายไป",
+			ProposedFix:   proposedFix,
+			Justification: "Container ล่มเพราะ nil pointer dereference ใน database connection initialization ต้องเพิ่ม nil check ก่อน use และตรวจสอบ DB_URL env var",
+		}, nil
+	}
 
 	//  ดึงความจำจากระบบ RAG (ดึงเฉพาะที่เกี่ยวกับ Error นี้)
 	pastExperience := memory.RetrievePastExperience(alert.ErrorLog)
