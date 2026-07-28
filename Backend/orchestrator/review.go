@@ -50,7 +50,7 @@ func RunReviewJob(ctx context.Context, job *store.ReviewJob, sub models.ReviewSu
 	if errorLog == "" {
 		job.Update(func(r *models.ReviewResult) {
 			r.Status = models.StatusNeedsConfirmation
-			r.Justification = "Sandbox ทดสอบผ่านตั้งแต่รอบแรก ไม่พบ error ใดๆ ไม่จำเป็นต้องแก้ไข"
+			r.Justification = "Sandbox test passed on the first attempt, no errors found, no fix needed"
 		})
 		return
 	}

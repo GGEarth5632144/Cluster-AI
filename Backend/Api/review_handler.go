@@ -55,7 +55,7 @@ func (h *ReviewAPI) HandleGet(w http.ResponseWriter, r *http.Request) {
 	requestID := r.PathValue("request_id")
 	job, ok := h.Store.Get(requestID)
 	if !ok {
-		writeError(w, http.StatusNotFound, "review not found (อาจยังไม่เคย submit หรือ server เพิ่ง restart)")
+		writeError(w, http.StatusNotFound, "review not found (may not have been submitted yet, or the server just restarted)")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")

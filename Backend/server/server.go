@@ -9,6 +9,8 @@ import (
 	api "custer-ai-backend/Api"
 	"custer-ai-backend/sandbox_connector"
 	"custer-ai-backend/store"
+
+	sandbox "custer-ai-sandbox"
 )
 
 // New ประกอบ route ทั้งหมดด้วย Go 1.22+ ServeMux (รองรับ pattern แบบ "METHOD /path/{param}" ในตัว)
@@ -18,14 +20,14 @@ import (
 //
 //	POST /api/review              — Caesar-Cluster ส่งคำขอตรวจ/แก้ service ใหม่เข้ามา (async, ตอบ 202 ทันที)
 //	GET  /api/review/{request_id} — Caesar-Cluster poll สถานะของคำขอ
-//	POST /api/deploy              — Caesar-Cluster frontend ส่ง docker_url + env_vars (portal รอ sandbox)
+//	POST /api/deploy              — Caesar-Cluster frontend ส่ง docker_url + env_vars (ผ่าน Sandbox จริง/mock)
 //	GET  /api/deploy/{job_id}     — poll สถานะ deploy job
 //	GET  /api/telemetry           — สถิติ latency/token/circuit breaker (ของเดิม ตอนนี้เพิ่งมีที่ทางจริง)
 //	GET  /health                  — liveness probe
-func New(reviewStore *store.Store, runner sandbox_connector.SandboxRunner) *http.Server {
-	reviewAPI := api.NewReviewAPI(reviewStore, runner)
+func New(reviewStore *store.Store, reviewRunner sandbox_connector.SandboxRunner, deployRunner sandbox.Runner) *http.Server {
+	reviewAPI := api.NewReviewAPI(reviewStore, reviewRunner)
 	deployStore := store.NewDeployStore()
-	deployAPI := api.NewDeployAPI(deployStore)
+	deployAPI := api.NewDeployAPI(deployStore, deployRunner)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/review", reviewAPI.HandleSubmit)

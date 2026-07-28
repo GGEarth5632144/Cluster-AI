@@ -1,6 +1,8 @@
 // เป็นตัวกำหนดโครงสร้างข้อมูล (Struct) ทั้งหมด เพื่อให้ทุกส่วนคุยภาษาเดียวกัน (เช่น โครงสร้างของ IncomingAlert, ExpertResponse)
 package models
 
+import "custer-ai-sandbox"
+
 // ---------------------------------------------------------
 // ข้อมูลตั้งต้นที่ระบบได้รับ (จาก Log หรือ Monitoring)
 // ---------------------------------------------------------
@@ -91,13 +93,12 @@ type ReviewResult struct {
 
 // ---------------------------------------------------------
 // HTTP Deploy Job — ช่องทาง Caesar-Cluster frontend ส่ง docker_url + env_vars มา (POST/GET /api/deploy)
-// portal mode: รับข้อมูลเก็บไว้รอ sandbox ของเพื่อน ยังไม่รัน deployment จริง
 // ---------------------------------------------------------
 const (
-	StatusDeployReceived   = "received"   // รับข้อมูลแล้ว รอ sandbox มารับต่อ
-	StatusDeployProcessing = "processing" // sandbox กำลังทำงาน (สำหรับเพื่อน hook เข้ามา)
-	StatusDeployDone       = "done"       // deploy สำเร็จ
-	StatusDeployFailed     = "failed"     // deploy ล้มเหลว
+	StatusDeployReceived   = "received"   // รับข้อมูลแล้ว ยังไม่เริ่ม sandbox
+	StatusDeployProcessing = "processing" // sandbox กำลังรันอยู่ (pull -> inspect -> quarantine run)
+	StatusDeployDone       = "done"       // sandbox ทดสอบผ่าน (ไม่ได้แปลว่า deploy ขึ้น production จริงแล้ว — แค่ทดสอบผ่าน)
+	StatusDeployFailed     = "failed"     // sandbox เจอ error ระหว่างทดสอบ หรือระบบพังเอง (แยกกันดูได้จาก Message/SandboxOutput)
 )
 
 // DeployRequest = body ของ POST /api/deploy — Caesar-Cluster frontend ส่ง docker URL + env มา
@@ -105,6 +106,9 @@ type DeployRequest struct {
 	ServiceName string            `json:"service_name"`
 	DockerURL   string            `json:"docker_url"`
 	EnvVars     map[string]string `json:"env_vars"`
+	// Role = "frontend" | "backend" | "unspecified" (ไม่ส่งมา = unspecified) — ใช้บอก sandbox ว่าควรทดสอบ
+	// scope แค่ไหน (ดู AI_INTEGRATION.md เรื่อง partial deployment — เดายากกว่าให้ผู้ส่งประกาศมาตรงๆ)
+	Role string `json:"role,omitempty"`
 }
 
 // DeployResult = response ของ POST /api/deploy และ GET /api/deploy/{job_id}
@@ -117,4 +121,7 @@ type DeployResult struct {
 	Message     string            `json:"message"`
 	CreatedAt   string            `json:"created_at"`
 	UpdatedAt   string            `json:"updated_at"`
+	// SandboxOutput = context map + error log + env breakdown เต็มรูปแบบจาก sandbox.Run — ว่าง (nil) จนกว่า
+	// จะถึง status done/failed เก็บเป็น struct จริงแยกจาก Message (string) เพื่อไม่ต้องยัด JSON ซ้อนลงใน string เดียว
+	SandboxOutput *sandbox.Output `json:"sandbox_output,omitempty"`
 }
