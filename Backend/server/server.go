@@ -4,6 +4,7 @@ package server
 import (
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	api "custer-ai-backend/Api"
@@ -53,10 +54,15 @@ func handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 // withCORS อนุญาตให้ Caesar-Cluster backend เรียกข้ามพอร์ตได้
-// (dev เปิดกว้างไว้ก่อน — ตอน prod ควรจำกัด origin เหมือนที่ Caesar-Cluster ทำกับ FRONTEND_ORIGIN)
+// ตั้งค่า CORS_ORIGIN env var เป็น domain จริงก่อน deploy (เช่น https://caesar.example.com)
+// ถ้าไม่ตั้งจะเปิด * ไว้ (dev only)
 func withCORS(next http.Handler) http.Handler {
+	origin := os.Getenv("CORS_ORIGIN")
+	if origin == "" {
+		origin = "*"
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Origin", origin)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		if r.Method == http.MethodOptions {

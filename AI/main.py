@@ -4,10 +4,12 @@ from pydantic import BaseModel
 import uvicorn
 import json
 import re
+import os
 import requests
 
-# เปลี่ยนเป็น False เพื่อให้รันโมเดลจริงผ่าน Ollama
-MOCK_MODE = True
+# MOCK_MODE=true  → ตอบ fixture สำเร็จรูป (dev/demo ไม่ต้องมี Ollama)
+# MOCK_MODE=false → เรียก Ollama จริงผ่าน http://localhost:11434
+MOCK_MODE = os.getenv("MOCK_MODE", "true").lower() == "true"
 
 app = FastAPI(title="Custer AI Engine")
 

@@ -10,8 +10,20 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
+
+// aiEngineEndpoint คืน URL ของ /generate endpoint บน Python AI Engine
+// ตั้งค่าผ่าน AI_ENGINE_URL env var (เช่น http://192.168.1.50:8000 สำหรับ AGX Orin)
+// ถ้าไม่ตั้งจะ fallback เป็น localhost:8000 (dev mode)
+func aiEngineEndpoint() string {
+	base := os.Getenv("AI_ENGINE_URL")
+	if base == "" {
+		base = "http://127.0.0.1:8000"
+	}
+	return strings.TrimSuffix(base, "/") + "/generate"
+}
 
 // โครงสร้างสำหรับส่งไปให้ Python AI Engine
 type AIRequest struct {
@@ -66,8 +78,8 @@ Output: { "target_agent": "database_expert" }
 	}
 	jsonData, _ := json.Marshal(reqData)
 
-	// 2. ยิง API ไปที่ FastAPI (พอร์ต 8000)
-	resp, err := http.Post("http://127.0.0.1:8000/generate", "application/json", bytes.NewBuffer(jsonData))
+	// 2. ยิง API ไปที่ FastAPI
+	resp, err := http.Post(aiEngineEndpoint(), "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		return models.RouterResponse{}, fmt.Errorf("failed to connect to AI Engine: %w", err)
 	}

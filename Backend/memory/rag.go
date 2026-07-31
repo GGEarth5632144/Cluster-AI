@@ -16,11 +16,19 @@ type PastCase struct {
 	LessonLearned string `json:"lesson_learned"`
 }
 
-const dbFilePath = "../Sandbox/post_mortem_db.json"
+// ragDBPath คืน path ของ post_mortem_db.json
+// ตั้งค่าผ่าน RAG_DB_PATH env var — จำเป็นเมื่อรันบน AGX Orin หรือจาก directory อื่น
+// ถ้าไม่ตั้งจะ fallback เป็น ../Sandbox/post_mortem_db.json (ใช้ได้เมื่อ cd Backend/ ก่อนรัน)
+func ragDBPath() string {
+	if p := os.Getenv("RAG_DB_PATH"); p != "" {
+		return p
+	}
+	return "../Sandbox/post_mortem_db.json"
+}
 
 // RetrievePastExperience จำลองการค้นหาแบบ Vector Search ดึงเคสที่ใกล้เคียงที่สุด
 func RetrievePastExperience(currentError string) string {
-	fileData, err := os.ReadFile(dbFilePath)
+	fileData, err := os.ReadFile(ragDBPath())
 	if err != nil {
 		return "<past_experience>\n- No past experience found.\n</past_experience>"
 	}
@@ -50,7 +58,7 @@ func RetrievePastExperience(currentError string) string {
 
 // SaveSuccessfulCase บันทึกเคสที่แก้ปัญหาสำเร็จลงฐานข้อมูล
 func SaveSuccessfulCase(errorLog string, approvedFix string, insight string) error {
-	fileData, err := os.ReadFile(dbFilePath)
+	fileData, err := os.ReadFile(ragDBPath())
 	var cases []PastCase
 	if err == nil {
 		json.Unmarshal(fileData, &cases)
@@ -68,5 +76,5 @@ func SaveSuccessfulCase(errorLog string, approvedFix string, insight string) err
 
 	// บันทึกกลับลงไฟล์
 	newData, _ := json.MarshalIndent(cases, "", "  ")
-	return os.WriteFile(dbFilePath, newData, 0644)
+	return os.WriteFile(ragDBPath(), newData, 0644)
 }

@@ -66,7 +66,7 @@ func RunEvaluator(expertFix string, errorLog string, contextMap string, dryRunRe
 	jsonData, _ := json.Marshal(reqData)
 
 	// 2. ส่งคำขอไปหา Python
-	resp, err := http.Post("http://127.0.0.1:8000/generate", "application/json", bytes.NewBuffer(jsonData))
+	resp, err := http.Post(aiEngineEndpoint(), "application/json", bytes.NewBuffer(jsonData))
 	if err != nil {
 		return models.EvaluatorResponse{}, fmt.Errorf("failed to connect to AI Engine: %w", err)
 	}
